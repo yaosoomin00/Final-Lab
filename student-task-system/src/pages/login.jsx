@@ -1,7 +1,6 @@
-
 import { useState } from "react";
+
 import {
-  ClipboardCheck,
   Mail,
   LockKeyhole,
   UserRound,
@@ -11,10 +10,13 @@ import {
   CheckCircle2,
   AlertCircle,
   LoaderCircle,
-  CalendarDays,
   ListTodo,
-  GraduationCap
+  Target,
+  ShieldCheck,
+  Clock3,
+  Check
 } from "lucide-react";
+
 import { supabase } from "../supabase";
 
 export default function Login() {
@@ -32,6 +34,7 @@ export default function Login() {
     setError("");
     setMessage("");
     setPassword("");
+    setShowPassword(false);
   };
 
   const handleSubmit = async (e) => {
@@ -87,99 +90,233 @@ export default function Login() {
   };
 
   return (
-    <main className="auth-layout">
+    <main className="auth-layout modern-auth-layout">
 
       {/* LEFT PANEL */}
-      <section className="auth-hero">
+
+      <section className="auth-hero modern-auth-hero">
+
+        <div className="auth-decoration auth-circle-one" />
+        <div className="auth-decoration auth-circle-two" />
+        <div className="auth-decoration auth-circle-three" />
+
+        {/* BRAND */}
 
         <div className="brand">
-          <div className="brand-icon">
-            <ClipboardCheck size={25} />
-          </div>
+
+
           <div>
             <h2>studytask.</h2>
-            <p>Student productivity workspace</p>
+            <p>Your personal study space</p>
           </div>
+
         </div>
 
-        <div className="hero-content">
+        {/* HERO CONTENT */}
 
-          <div className="hero-illustration">
-            <div className="floating-icon calendar-icon">
-              <CalendarDays size={26} />
-            </div>
-
-            <div className="illustration-card">
-              <div className="illustration-heading">
-                <ListTodo size={23} />
-                <strong>My Study Plan</strong>
-              </div>
-
-              <div className="illustration-task">
-                <CheckCircle2 />
-                <div className="fake-line"></div>
-              </div>
-
-              <div className="illustration-task">
-                <CheckCircle2 />
-                <div className="fake-line short"></div>
-              </div>
-
-              <div className="illustration-task">
-                <div className="fake-checkbox"></div>
-                <div className="fake-line"></div>
-              </div>
-
-              <div className="illustration-progress">
-                <span></span>
-              </div>
-            </div>
-
-            <div className="floating-icon graduate-icon">
-              <GraduationCap size={30} />
-            </div>
-          </div>
-
-          <span className="hero-label">
-            YOUR ACADEMIC COMPANION
-          </span>
+        <div className="modern-auth-content">
 
           <h1>
-            Small tasks.
+            Make room for
             <br />
-            Big achievements.
+            <span>great things.</span>
           </h1>
 
-          <p>
-            Organise your assignments, track your progress
-            and make every study day more productive.
+          <p className="auth-hero-description">
+            A little more organised, a little less overwhelmed.
+            Create your study routine and achieve your goals
+            one task at a time.
           </p>
+
+          {/* STUDY PLANNER ILLUSTRATION */}
+
+          <div
+            className="modern-auth-illustration"
+            aria-hidden="true"
+          >
+
+            <div className="preview-planner">
+
+              <div className="preview-planner-header">
+
+                <div className="preview-planner-icon">
+                  <ListTodo size={22} />
+                </div>
+
+                <div>
+                  <h3>My study plan</h3>
+                  <p>A productive day awaits.</p>
+                </div>
+
+                <span className="preview-menu">•••</span>
+
+              </div>
+
+              <div className="preview-divider" />
+
+              <div className="preview-task">
+
+                <div className="preview-check completed">
+                  <Check size={13} />
+                </div>
+
+                <div className="preview-task-info">
+                  <strong>Review lecture notes</strong>
+                  <span>Learning</span>
+                </div>
+
+                <span className="preview-tag preview-green">
+                  Done
+                </span>
+
+              </div>
+
+              <div className="preview-task">
+
+                <div className="preview-check completed">
+                  <Check size={13} />
+                </div>
+
+                <div className="preview-task-info">
+                  <strong>Complete assignment</strong>
+                  <span>Coursework</span>
+                </div>
+
+                <span className="preview-tag preview-green">
+                  Done
+                </span>
+
+              </div>
+
+              <div className="preview-task">
+
+                <div className="preview-check" />
+
+                <div className="preview-task-info">
+                  <strong>Prepare presentation</strong>
+                  <span>Revision</span>
+                </div>
+
+                <span className="preview-tag preview-yellow">
+                  To do
+                </span>
+
+              </div>
+
+              <div className="preview-progress-heading">
+                <span>Daily progress</span>
+                <strong>67%</strong>
+              </div>
+
+              <div className="preview-progress-track">
+                <div />
+              </div>
+
+              <p className="preview-progress-caption">
+                Two small wins. Keep going!
+              </p>
+
+            </div>
+
+            <div className="preview-achievement">
+
+              <div className="achievement-icon">
+                <Target size={22} />
+              </div>
+
+              <div>
+                <strong>You're doing great!</strong>
+                <p>Small steps, big progress.</p>
+              </div>
+
+            </div>
+
+          </div>
+
+          {/* FEATURE LABELS */}
+
+          <div className="auth-feature-list">
+
+            <div className="auth-feature">
+              <CheckCircle2 size={16} />
+              Stay organised
+            </div>
+
+            <div className="auth-feature">
+              <Clock3 size={16} />
+              Meet deadlines
+            </div>
+
+            <div className="auth-feature">
+              <Target size={16} />
+              Achieve goals
+            </div>
+
+          </div>
+
         </div>
 
-        <div className="hero-footer">
-          SSE3308 · Universiti Putra Malaysia
+        <div className="modern-auth-footer">
+          Made for better study days.
         </div>
 
       </section>
 
       {/* RIGHT PANEL */}
-      <section className="auth-form-section">
 
-        <div className="auth-form-container">
+      <section className="auth-form-section modern-auth-form-section">
+
+        <div className="auth-form-container modern-auth-card">
+
+          {/* LOGIN / REGISTER TABS */}
+
+          <div className="auth-mode-tabs">
+
+            <button
+              type="button"
+              className={!isRegister ? "auth-tab-active" : ""}
+              onClick={() => {
+                if (isRegister) switchMode();
+              }}
+              aria-pressed={!isRegister}
+              disabled={loading}
+            >
+              Sign in
+            </button>
+
+            <button
+              type="button"
+              className={isRegister ? "auth-tab-active" : ""}
+              onClick={() => {
+                if (!isRegister) switchMode();
+              }}
+              aria-pressed={isRegister}
+              disabled={loading}
+            >
+              Register
+            </button>
+
+          </div>
+
+          {/* FORM HEADER */}
 
           <span className="form-label">
-            STUDENT WORKSPACE
+            YOUR STUDY JOURNEY
           </span>
 
           <h1>
-            {isRegister ? "Create your account" : "Welcome back!"}
+            {isRegister
+              ? "Let's get started."
+              : "Welcome back!"}
           </h1>
 
           <p className="form-subtitle">
             {isRegister
-              ? "Start your journey towards better productivity."
-              : "Sign in to manage your tasks and stay organised."}
+              ? "Create your personal workspace and make studying a little easier."
+              : "Ready for another productive day? Sign in to your study space."}
           </p>
+
+          {/* ERROR MESSAGE */}
 
           {error && (
             <div className="alert error-alert" role="alert">
@@ -188,6 +325,8 @@ export default function Login() {
             </div>
           )}
 
+          {/* SUCCESS MESSAGE */}
+
           {message && (
             <div className="alert success-alert" role="status">
               <CheckCircle2 size={18} />
@@ -195,13 +334,20 @@ export default function Login() {
             </div>
           )}
 
+          {/* AUTHENTICATION FORM */}
+
           <form onSubmit={handleSubmit}>
 
             {isRegister && (
+
               <div className="form-group">
-                <label htmlFor="fullName">Full name</label>
+
+                <label htmlFor="fullName">
+                  Full name
+                </label>
 
                 <div className="input-wrapper">
+
                   <UserRound size={19} />
 
                   <input
@@ -212,46 +358,68 @@ export default function Login() {
                     onChange={(e) => setFullName(e.target.value)}
                     autoComplete="name"
                     maxLength={100}
+                    disabled={loading}
                     required
                   />
+
                 </div>
+
               </div>
+
             )}
 
             <div className="form-group">
-              <label htmlFor="email">Email address</label>
+
+              <label htmlFor="email">
+                Email address
+              </label>
 
               <div className="input-wrapper">
+
                 <Mail size={19} />
 
                 <input
                   id="email"
                   type="email"
-                  placeholder="student@example.com"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="email"
+                  disabled={loading}
                   required
                 />
+
               </div>
+
             </div>
 
             <div className="form-group">
-              <label htmlFor="password">Password</label>
+
+              <label htmlFor="password">
+                Password
+              </label>
 
               <div className="input-wrapper">
+
                 <LockKeyhole size={19} />
 
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Enter your password"
+                  placeholder={
+                    isRegister
+                      ? "Create your password"
+                      : "Enter your password"
+                  }
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete={
-                    isRegister ? "new-password" : "current-password"
+                    isRegister
+                      ? "new-password"
+                      : "current-password"
                   }
                   minLength={6}
+                  disabled={loading}
                   required
                 />
 
@@ -259,57 +427,107 @@ export default function Login() {
                   type="button"
                   className="password-toggle"
                   aria-label={
-                    showPassword ? "Hide password" : "Show password"
+                    showPassword
+                      ? "Hide password"
+                      : "Show password"
                   }
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword
-                    ? <EyeOff size={19} />
-                    : <Eye size={19} />}
+
+                  {showPassword ? (
+                    <EyeOff size={19} />
+                  ) : (
+                    <Eye size={19} />
+                  )}
+
                 </button>
+
               </div>
+
+              {isRegister && (
+                <p className="password-hint">
+                  Use at least 6 characters.
+                </p>
+              )}
+
             </div>
+
+            {/* SUBMIT BUTTON */}
 
             <button
               type="submit"
-              className="submit-btn"
+              className="submit-btn modern-auth-submit"
               disabled={loading}
             >
+
               {loading ? (
+
                 <>
-                  <LoaderCircle className="spinner" size={19} />
+                  <LoaderCircle
+                    className="spinner"
+                    size={19}
+                  />
+
                   Please wait...
                 </>
+
               ) : (
+
                 <>
-                  {isRegister ? "Create account" : "Sign in"}
+                  {isRegister
+                    ? "Create my workspace"
+                    : "Sign in to workspace"}
+
                   <ArrowRight size={19} />
                 </>
+
               )}
+
             </button>
 
           </form>
 
+          {/* SWITCH AUTHENTICATION MODE */}
+
           <div className="switch-mode">
+
             {isRegister
               ? "Already have an account?"
-              : "Don't have an account?"}
+              : "New to StudyTask?"}
 
             <button
               type="button"
               onClick={switchMode}
               disabled={loading}
             >
-              {isRegister ? "Sign in" : "Create an account"}
+              {isRegister
+                ? "Sign in"
+                : "Create an account"}
             </button>
+
           </div>
 
-          <div className="form-footer">
-            Secure student workspace · Powered by Supabase
+          {/* SECURITY FOOTER */}
+
+          <div className="form-footer modern-security-footer">
+
+            <ShieldCheck size={17} />
+
+            <span>
+              Secure authentication · Powered by Supabase
+            </span>
+
           </div>
 
         </div>
+
+        <div className="auth-bottom-caption">
+          StudyTask © 2026 · Your academic companion
+        </div>
+
       </section>
+
     </main>
   );
 }

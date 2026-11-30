@@ -9,8 +9,8 @@
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #28232a;
-  background: #faf8f8;
+  color: #343344;
+  background: #f8f7fc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -40,6 +40,6 @@ button:disabled {
 }
 
 button:focus-visible {
-  outline: 3px solid #dc8da3;
+  outline: 3px solid #aa96d5;
   outline-offset: 3px;
 }

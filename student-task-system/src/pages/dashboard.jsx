@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useCallback } from "react";
 
 import {
@@ -20,7 +19,13 @@ import {
   Check,
   LoaderCircle,
   AlertCircle,
-  Inbox
+  Inbox,
+  Sparkles,
+  ArrowUpRight,
+  BookOpen,
+  Target,
+  CalendarClock,
+  GraduationCap
 } from "lucide-react";
 
 import { supabase } from "../supabase";
@@ -49,7 +54,6 @@ const NAV_ITEMS = [
 ];
 
 export default function Dashboard({ user }) {
-
   const [tasks, setTasks] = useState([]);
   const [page, setPage] = useState("dashboard");
   const [search, setSearch] = useState("");
@@ -74,10 +78,11 @@ export default function Dashboard({ user }) {
     user.email?.split("@")[0] ||
     "Student";
 
-  const firstName = name.split(" ")[0];
+  const firstName = name.trim().split(/\s+/)[0];
 
   const initials = name
-    .split(" ")
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map(word => word[0])
     .join("")
@@ -91,14 +96,22 @@ export default function Dashboard({ user }) {
     ? Math.round((completed / total) * 100)
     : 0;
 
-  const today = new Date().toLocaleDateString("en-MY", {
+  const now = new Date();
+
+  const today = now.toLocaleDateString("en-MY", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric"
   });
 
-  const hour = new Date().getHours();
+  const todayKey = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
+  ].join("-");
+
+  const hour = now.getHours();
 
   const greeting =
     hour < 12
@@ -106,6 +119,22 @@ export default function Dashboard({ user }) {
       : hour < 18
       ? "Good afternoon"
       : "Good evening";
+
+  const upcomingTasks = tasks
+    .filter(task =>
+      !task.completed &&
+      task.due_date &&
+      task.due_date >= todayKey
+    )
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))
+    .slice(0, 3);
+
+  const overdueCount = tasks.filter(
+    task =>
+      !task.completed &&
+      task.due_date &&
+      task.due_date < todayKey
+  ).length;
 
   // LOAD TASKS
 
@@ -138,7 +167,7 @@ export default function Dashboard({ user }) {
           loadTasks();
         }
       )
-      .subscribe((status) => {
+      .subscribe(status => {
         if (status === "SUBSCRIBED") {
           loadTasks();
         }
@@ -170,7 +199,7 @@ export default function Dashboard({ user }) {
     setSidebarOpen(false);
   }
 
-  // OPEN ADD TASK MODAL
+  // ADD TASK
 
   function openAddModal() {
     setEditingId(null);
@@ -179,7 +208,7 @@ export default function Dashboard({ user }) {
     setModalOpen(true);
   }
 
-  // OPEN EDIT TASK MODAL
+  // EDIT TASK
 
   function openEditModal(task) {
     setEditingId(task.id);
@@ -206,7 +235,6 @@ export default function Dashboard({ user }) {
 
   async function handleSave(e) {
     e.preventDefault();
-
     setModalError("");
 
     if (!form.title.trim()) {
@@ -229,14 +257,13 @@ export default function Dashboard({ user }) {
         setMessage("Task updated successfully.");
       } else {
         await createTask(payload);
-        setMessage("Task created successfully.");
+        setMessage("Your new task is ready!");
       }
 
       setModalOpen(false);
       setForm({ ...EMPTY_FORM });
 
       await loadTasks();
-
     } catch (err) {
       setModalError(err.message);
     } finally {
@@ -244,7 +271,7 @@ export default function Dashboard({ user }) {
     }
   }
 
-  // TOGGLE TASK
+  // COMPLETE OR UNCOMPLETE TASK
 
   async function handleToggle(task) {
     setBusyId(task.id);
@@ -256,11 +283,10 @@ export default function Dashboard({ user }) {
       setMessage(
         task.completed
           ? "Task marked as pending."
-          : "Great job! Task completed."
+          : "Great work! One step closer to your goals."
       );
 
       await loadTasks();
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -282,11 +308,9 @@ export default function Dashboard({ user }) {
 
     try {
       await deleteTask(task.id);
-
       setMessage("Task deleted successfully.");
 
       await loadTasks();
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -311,7 +335,6 @@ export default function Dashboard({ user }) {
   // FILTER TASKS
 
   const visibleTasks = tasks.filter(task => {
-
     if (page === "completed" && !task.completed) {
       return false;
     }
@@ -356,6 +379,47 @@ export default function Dashboard({ user }) {
       });
   }
 
+  function getDeadlineLabel(task) {
+    if (!task.due_date) return "No due date";
+
+    if (task.due_date === todayKey) {
+      return "Due today";
+    }
+
+    if (!task.completed && task.due_date < todayKey) {
+      return `Overdue · ${formatDate(task.due_date)}`;
+    }
+
+    return formatDate(task.due_date);
+  }
+
+  const statistics = [
+    {
+      label: "Total tasks",
+      value: total,
+      description: "Your study activities",
+      icon: ClipboardList,
+      style: "stat-total",
+      target: "tasks"
+    },
+    {
+      label: "Completed",
+      value: completed,
+      description: "Small wins matter",
+      icon: CircleCheck,
+      style: "stat-completed",
+      target: "completed"
+    },
+    {
+      label: "Pending",
+      value: pending,
+      description: "You've got this",
+      icon: Clock3,
+      style: "stat-pending",
+      target: "pending"
+    }
+  ];
+
   return (
     <div className="workspace">
 
@@ -377,14 +441,16 @@ export default function Dashboard({ user }) {
       >
 
         <div className="sidebar-brand">
+
           <div className="sidebar-logo">
-            <ClipboardCheck size={25} />
+            <GraduationCap size={26} />
           </div>
 
           <div>
             <h2>studytask.</h2>
-            <p>Student workspace</p>
+            <p>Your personal study space</p>
           </div>
+
         </div>
 
         <p className="nav-label">WORKSPACE</p>
@@ -414,6 +480,7 @@ export default function Dashboard({ user }) {
                     {pending}
                   </span>
                 )}
+
               </button>
             );
           })}
@@ -422,7 +489,21 @@ export default function Dashboard({ user }) {
 
         <div className="sidebar-bottom">
 
+          {/* STUDY REMINDER */}
+
+          <div className="study-reminder">
+
+
+            <h4>One step at a time.</h4>
+
+            <p>
+              Progress is progress, no matter how small.
+            </p>
+
+          </div>
+
           <div className="sidebar-student">
+
             <div className="sidebar-avatar">
               {initials}
             </div>
@@ -431,6 +512,7 @@ export default function Dashboard({ user }) {
               <strong>{name}</strong>
               <p>Student account</p>
             </div>
+
           </div>
 
           <button
@@ -441,10 +523,6 @@ export default function Dashboard({ user }) {
             Logout
           </button>
 
-          <p className="sidebar-footer">
-            SSE3308 · UPM
-          </p>
-
         </div>
 
       </aside>
@@ -452,6 +530,8 @@ export default function Dashboard({ user }) {
       {/* MAIN CONTENT */}
 
       <main className="workspace-main">
+
+        {/* HEADER */}
 
         <header className="workspace-header">
 
@@ -466,45 +546,69 @@ export default function Dashboard({ user }) {
             </button>
 
             <div>
+
               <p className="breadcrumb">
-                Workspace / {
-                  NAV_ITEMS.find(i => i.id === page)?.label
-                }
+                MY STUDY SPACE
               </p>
 
-              <p className="header-date">{today}</p>
+              <h2 className="workspace-page-title">
+                {NAV_ITEMS.find(i => i.id === page)?.label}
+              </h2>
+
             </div>
 
           </div>
 
-          <button
-            className="header-avatar"
-            onClick={() => navigate("profile")}
-            aria-label="View profile"
-          >
-            {initials}
-          </button>
+          <div className="modern-header-actions">
+
+            <div className="modern-date">
+
+              <CalendarDays size={17} />
+
+              <span>{today}</span>
+
+            </div>
+
+            <button
+              className="header-avatar"
+              onClick={() => navigate("profile")}
+              aria-label="View profile"
+            >
+              {initials}
+            </button>
+
+          </div>
 
         </header>
 
+        {/* NOTIFICATIONS */}
+
         {message && (
-          <div className="workspace-notice notice-success"
-               role="status">
+          <div
+            className="workspace-notice notice-success"
+            role="status"
+          >
             <CircleCheck size={19} />
             {message}
           </div>
         )}
 
         {error && (
-          <div className="workspace-notice notice-error"
-               role="alert">
+          <div
+            className="workspace-notice notice-error"
+            role="alert"
+          >
             <AlertCircle size={19} />
+
             <span>{error}</span>
 
-            <button onClick={() => setError("")}
-                    aria-label="Dismiss error">
+            <button
+              onClick={() => setError("")}
+              aria-label="Dismiss error"
+            >
               <X size={17} />
             </button>
+
           </div>
         )}
 
@@ -514,14 +618,17 @@ export default function Dashboard({ user }) {
 
           <section className="profile-panel">
 
+            <div className="profile-cover" />
+
             <div className="profile-avatar">
               {initials}
             </div>
 
             <h1>{name}</h1>
-            <p>Student account</p>
+            <p>Your personal student workspace</p>
 
             <div className="profile-details">
+
               <label>Full name</label>
               <strong>{name}</strong>
 
@@ -529,9 +636,11 @@ export default function Dashboard({ user }) {
               <strong>{user.email}</strong>
 
               <label>Account status</label>
+
               <strong className="profile-verified">
                 Authenticated
               </strong>
+
             </div>
 
             <button
@@ -548,16 +657,17 @@ export default function Dashboard({ user }) {
 
           <>
 
-            {/* WELCOME BANNER */}
+            {/* WELCOME SECTION */}
 
             {page === "dashboard" && (
 
-              <section className="dashboard-banner">
+              <section className="dashboard-banner modern-banner">
 
                 <div className="banner-content">
 
                   <span className="banner-label">
-                    YOUR PRODUCTIVITY SPACE
+                  
+                    MAKE TODAY COUNT
                   </span>
 
                   <h1>
@@ -565,13 +675,24 @@ export default function Dashboard({ user }) {
                   </h1>
 
                   <p>
-                    A little progress each day adds up
-                    to big results.
+                    A fresh day to learn, grow and get things done.
+                    Let's make your study goals happen.
                   </p>
 
+                  <button
+                    className="banner-add-btn"
+                    onClick={openAddModal}
+                  >
+                    <Plus size={18} />
+                    Plan a new task
+                  </button>
+
                   <div className="progress-heading">
+
                     <span>Overall task progress</span>
+
                     <strong>{progress}%</strong>
+
                   </div>
 
                   <div
@@ -593,278 +714,514 @@ export default function Dashboard({ user }) {
 
                 </div>
 
-                <div className="banner-decoration">
-                  <ClipboardCheck size={125} strokeWidth={1} />
+                {/* CIRCULAR PROGRESS */}
+
+                <div className="modern-progress-area">
+
+                  <div className="progress-orbit">
+
+                    <div
+                      className="modern-progress-ring"
+                      style={{
+                        background: `conic-gradient(
+                          #9678cb ${progress}%,
+                          #ffffff90 ${progress}%
+                        )`
+                      }}
+                    >
+
+                      <div className="progress-ring-inner">
+
+                        <Target size={23} />
+
+                        <strong>{progress}%</strong>
+
+                        <span>Completed</span>
+
+                      </div>
+
+                    </div>
+
+              
+
+                  </div>
+
                 </div>
 
               </section>
 
             )}
 
+            {/* STUDY OVERVIEW */}
+
+            <div className="overview-heading">
+
+              <div>
+                <h2>Study overview</h2>
+                <p>Keep track of your academic progress.</p>
+              </div>
+
+              <span className="overview-label">
+                <Target size={14} />
+                Your progress
+              </span>
+
+            </div>
+
             {/* STATISTICS */}
 
             <section className="stats-grid">
 
-              <div className="stat-card">
+              {statistics.map(stat => {
+                const Icon = stat.icon;
 
-                <div className="stat-icon stat-total">
-                  <ClipboardList size={23} />
-                </div>
+                return (
+                  <button
+                    key={stat.label}
+                    className="stat-card modern-stat-card"
+                    onClick={() => navigate(stat.target)}
+                  >
 
-                <div>
-                  <p>Total tasks</p>
-                  <h2>{total}</h2>
-                  <span>All your activities</span>
-                </div>
+                    <div className="modern-stat-top">
 
-              </div>
+                      <div
+                        className={`stat-icon ${stat.style}`}
+                      >
+                        <Icon size={23} />
+                      </div>
 
-              <div className="stat-card">
+                      <ArrowUpRight
+                        size={19}
+                        className="stat-arrow"
+                      />
 
-                <div className="stat-icon stat-completed">
-                  <CircleCheck size={23} />
-                </div>
+                    </div>
 
-                <div>
-                  <p>Completed</p>
-                  <h2>{completed}</h2>
-                  <span>Successfully finished</span>
-                </div>
+                    <div className="modern-stat-content">
 
-              </div>
+                      <p>{stat.label}</p>
 
-              <div className="stat-card">
+                      <h2>{stat.value}</h2>
 
-                <div className="stat-icon stat-pending">
-                  <Clock3 size={23} />
-                </div>
+                      <span>{stat.description}</span>
 
-                <div>
-                  <p>Pending</p>
-                  <h2>{pending}</h2>
-                  <span>Still in progress</span>
-                </div>
+                    </div>
 
-              </div>
+                  </button>
+                );
+              })}
 
             </section>
 
-            {/* TASK SECTION */}
+            {/* TASKS AND DEADLINES */}
 
-            <section className="task-section">
+            <div
+              className={`modern-dashboard-grid ${
+                page !== "dashboard"
+                  ? "single-column"
+                  : ""
+              }`}
+            >
 
-              <div className="task-section-header">
+              {/* TASK SECTION */}
 
-                <div>
-                  <h2>
-                    {page === "completed"
-                      ? "Completed Tasks"
-                      : page === "pending"
-                      ? "Pending Tasks"
-                      : "My Tasks"}
-                  </h2>
+              <section className="task-section">
 
-                  <p>
-                    Manage, track and complete your tasks.
-                  </p>
-                </div>
+                <div className="task-section-header">
 
-                <button
-                  className="task-primary-btn"
-                  onClick={openAddModal}
-                >
-                  <Plus size={19} />
-                  Add Task
-                </button>
+                  <div>
 
-              </div>
-
-              {/* SEARCH AND FILTER */}
-
-              <div className="task-toolbar">
-
-                <div className="task-search">
-                  <Search size={18} />
-
-                  <input
-                    type="search"
-                    placeholder="Search your tasks..."
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    aria-label="Search tasks"
-                  />
-                </div>
-
-                <select
-                  className="task-filter"
-                  value={filter}
-                  onChange={e => setFilter(e.target.value)}
-                  aria-label="Filter tasks"
-                >
-                  <option value="all">All tasks</option>
-                  <option value="completed">Completed</option>
-                  <option value="pending">Pending</option>
-                  <option value="high">High priority</option>
-                  <option value="medium">Medium priority</option>
-                  <option value="low">Low priority</option>
-                </select>
-
-              </div>
-
-              {/* TASK LIST */}
-
-              <div className="task-list">
-
-                {loading ? (
-
-                  <div className="empty-state">
-                    <LoaderCircle
-                      className="spinner"
-                      size={32}
-                    />
-                    <p>Loading your tasks...</p>
-                  </div>
-
-                ) : visibleTasks.length === 0 ? (
-
-                  <div className="empty-state">
-
-                    <div className="empty-icon">
-                      <Inbox size={36} />
-                    </div>
-
-                    <h3>
-                      {tasks.length === 0
-                        ? "Your workspace is ready!"
-                        : "No matching tasks"}
-                    </h3>
+                    <h2>
+                      {page === "completed"
+                        ? "Completed Tasks"
+                        : page === "pending"
+                        ? "Pending Tasks"
+                        : "My Tasks"}
+                    </h2>
 
                     <p>
-                      {tasks.length === 0
-                        ? "Create your first task to get started."
-                        : "Try changing your search or filter."}
+                      Organise your day, one task at a time.
                     </p>
-
-                    {tasks.length === 0 && (
-                      <button
-                        className="task-primary-btn"
-                        onClick={openAddModal}
-                      >
-                        <Plus size={17} />
-                        Create first task
-                      </button>
-                    )}
 
                   </div>
 
-                ) : (
+                  <button
+                    className="task-primary-btn"
+                    onClick={openAddModal}
+                  >
+                    <Plus size={18} />
+                    Add Task
+                  </button>
 
-                  visibleTasks.map(task => (
+                </div>
 
-                    <article
-                      key={task.id}
-                      className={`task-row ${
-                        task.completed
-                          ? "task-completed"
-                          : ""
-                      }`}
-                    >
+                {/* SEARCH AND FILTER */}
 
-                      <button
-                        className={`task-checkbox ${
-                          task.completed ? "is-checked" : ""
+                <div className="task-toolbar">
+
+                  <div className="task-search">
+
+                    <Search size={18} />
+
+                    <input
+                      type="search"
+                      placeholder="Find a task..."
+                      value={search}
+                      onChange={e => setSearch(e.target.value)}
+                      aria-label="Search tasks"
+                    />
+
+                  </div>
+
+                  <select
+                    className="task-filter"
+                    value={filter}
+                    onChange={e => setFilter(e.target.value)}
+                    aria-label="Filter tasks"
+                  >
+                    <option value="all">All tasks</option>
+                    <option value="completed">Completed</option>
+                    <option value="pending">Pending</option>
+                    <option value="high">High priority</option>
+                    <option value="medium">Medium priority</option>
+                    <option value="low">Low priority</option>
+                  </select>
+
+                </div>
+
+                {/* TASK LIST */}
+
+                <div className="task-list">
+
+                  {loading ? (
+
+                    <div className="empty-state">
+
+                      <LoaderCircle
+                        className="spinner"
+                        size={32}
+                      />
+
+                      <p>Loading your tasks...</p>
+
+                    </div>
+
+                  ) : visibleTasks.length === 0 ? (
+
+                    <div className="empty-state">
+
+                      <div className="empty-icon">
+                        <Inbox size={36} />
+                      </div>
+
+                      <h3>
+                        {tasks.length === 0
+                          ? "A fresh start awaits!"
+                          : "No matching tasks"}
+                      </h3>
+
+                      <p>
+                        {tasks.length === 0
+                          ? "Create your first task and start working towards your goals."
+                          : "Try changing your search or filter."}
+                      </p>
+
+                      {tasks.length === 0 && (
+
+                        <button
+                          className="task-primary-btn"
+                          onClick={openAddModal}
+                        >
+                          <Plus size={17} />
+                          Create first task
+                        </button>
+
+                      )}
+
+                    </div>
+
+                  ) : (
+
+                    visibleTasks.map(task => (
+
+                      <article
+                        key={task.id}
+                        className={`task-row ${
+                          task.completed
+                            ? "task-completed"
+                            : ""
                         }`}
-                        onClick={() => handleToggle(task)}
-                        disabled={busyId !== null}
-                        role="checkbox"
-                        aria-checked={task.completed}
-                        aria-label={
-                          `Mark ${task.title} as ${
+                      >
+
+                        <button
+                          className={`task-checkbox ${
+                            task.completed
+                              ? "is-checked"
+                              : ""
+                          }`}
+                          onClick={() => handleToggle(task)}
+                          disabled={busyId !== null}
+                          role="checkbox"
+                          aria-checked={task.completed}
+                          aria-label={`Mark ${task.title} as ${
                             task.completed
                               ? "pending"
                               : "completed"
-                          }`
-                        }
-                      >
-                        {task.completed && <Check size={16} />}
-                      </button>
+                          }`}
+                        >
 
-                      <div className="task-info">
+                          {busyId === task.id ? (
 
-                        <h3>{task.title}</h3>
+                            <LoaderCircle
+                              className="spinner"
+                              size={14}
+                            />
 
-                        {task.description && (
-                          <p className="task-description">
-                            {task.description}
-                          </p>
-                        )}
+                          ) : task.completed ? (
 
-                        <div className="task-meta">
+                            <Check size={16} />
 
-                          <span className="task-due">
-                            <CalendarDays size={13} />
-                            {formatDate(task.due_date)}
-                          </span>
+                          ) : null}
 
-                          <span
-                            className={`priority-tag priority-${task.priority}`}
-                          >
-                            {task.priority} priority
-                          </span>
+                        </button>
+
+                        <div className="task-info">
+
+                          <h3>{task.title}</h3>
+
+                          {task.description && (
+
+                            <p className="task-description">
+                              {task.description}
+                            </p>
+
+                          )}
+
+                          <div className="task-meta">
+
+                            <span
+                              className={`task-due ${
+                                !task.completed &&
+                                task.due_date &&
+                                task.due_date < todayKey
+                                  ? "task-overdue"
+                                  : ""
+                              }`}
+                            >
+                              <CalendarDays size={13} />
+
+                              {getDeadlineLabel(task)}
+
+                            </span>
+
+                            <span
+                              className={`priority-tag priority-${task.priority}`}
+                            >
+                              {task.priority} priority
+                            </span>
+
+                          </div>
 
                         </div>
 
+                        <div className="task-actions">
+
+                          <button
+                            className="task-icon-btn"
+                            onClick={() => openEditModal(task)}
+                            disabled={busyId !== null}
+                            aria-label={`Edit ${task.title}`}
+                            title="Edit task"
+                          >
+                            <Pencil size={17} />
+                          </button>
+
+                          <button
+                            className="task-icon-btn delete-btn"
+                            onClick={() => handleDelete(task)}
+                            disabled={busyId !== null}
+                            aria-label={`Delete ${task.title}`}
+                            title="Delete task"
+                          >
+                            <Trash2 size={17} />
+                          </button>
+
+                        </div>
+
+                      </article>
+
+                    ))
+
+                  )}
+
+                </div>
+
+                <div className="task-list-footer">
+                  Showing {visibleTasks.length} of {total} tasks
+                </div>
+
+              </section>
+
+              {/* RIGHT SIDE PANEL */}
+
+              {page === "dashboard" && (
+
+                <aside className="dashboard-right-panel">
+
+                  {/* UPCOMING DEADLINES */}
+
+                  <section className="deadline-panel">
+
+                    <div className="deadline-heading">
+
+                      <div className="deadline-heading-icon">
+                        <CalendarClock size={22} />
                       </div>
 
-                      <div className="task-actions">
+                      <div>
+                        <h3>Coming up</h3>
+                        <p>Upcoming deadlines</p>
+                      </div>
 
-                        <button
-                          className="task-icon-btn"
-                          onClick={() => openEditModal(task)}
-                          disabled={busyId !== null}
-                          aria-label={`Edit ${task.title}`}
-                          title="Edit task"
-                        >
-                          <Pencil size={17} />
-                        </button>
+                    </div>
 
-                        <button
-                          className="task-icon-btn delete-btn"
-                          onClick={() => handleDelete(task)}
-                          disabled={busyId !== null}
-                          aria-label={`Delete ${task.title}`}
-                          title="Delete task"
-                        >
-                          <Trash2 size={17} />
-                        </button>
+                    {loading ? (
+
+                      <p className="deadline-empty">
+                        Loading deadlines...
+                      </p>
+
+                    ) : upcomingTasks.length === 0 ? (
+
+                      <div className="deadline-empty">
+
+                        <CalendarDays size={30} />
+
+                        <strong>You're all clear!</strong>
+
+                        <p>No upcoming deadlines.</p>
 
                       </div>
 
-                    </article>
+                    ) : (
 
-                  ))
+                      <div className="deadline-list">
 
-                )}
+                        {upcomingTasks.map(task => (
 
-              </div>
+                          <button
+                            key={task.id}
+                            className="deadline-item"
+                            onClick={() => openEditModal(task)}
+                            disabled={busyId !== null}
+                          >
 
-              <div className="task-list-footer">
-                Showing {visibleTasks.length} of {total} tasks
-              </div>
+                            <div className="deadline-date-box">
 
-            </section>
+                              <strong>
+                                {new Date(
+                                  `${task.due_date}T00:00:00`
+                                ).getDate()}
+                              </strong>
+
+                              <span>
+                                {new Date(
+                                  `${task.due_date}T00:00:00`
+                                ).toLocaleDateString("en-MY", {
+                                  month: "short"
+                                })}
+                              </span>
+
+                            </div>
+
+                            <div className="deadline-item-info">
+
+                              <h4>{task.title}</h4>
+
+                              <p>
+                                {task.priority} priority
+                              </p>
+
+                            </div>
+
+                            <ArrowUpRight size={15} />
+
+                          </button>
+
+                        ))}
+
+                      </div>
+
+                    )}
+
+                    {overdueCount > 0 && (
+
+                      <button
+                        className="overdue-notice"
+                        onClick={() => navigate("pending")}
+                      >
+                        <AlertCircle size={16} />
+
+                        {overdueCount} overdue {
+                          overdueCount === 1 ? "task" : "tasks"
+                        }
+
+                      </button>
+
+                    )}
+
+                    <button
+                      className="deadline-view-btn"
+                      onClick={() => navigate("pending")}
+                    >
+                      View pending tasks
+                      <ArrowUpRight size={15} />
+                    </button>
+
+                  </section>
+
+                  {/* MOTIVATION CARD */}
+
+                  <section className="motivation-panel">
+
+                
+
+                    <span>A LITTLE REMINDER</span>
+
+                    <h3>
+                      Small steps,
+                      <br />
+                      big dreams.
+                    </h3>
+
+                    <p>
+                      You don't have to do everything at once.
+                      Just keep moving forward.
+                    </p>
+
+                    <div className="motivation-decoration">
+                      <BookOpen size={85} strokeWidth={1} />
+                    </div>
+
+                  </section>
+
+                </aside>
+
+              )}
+
+            </div>
 
           </>
 
         )}
 
         <footer className="workspace-footer">
-          StudyTask © 2026 · SSE3308 Web Application Development
+          StudyTask © 2026 ·
         </footer>
 
       </main>
 
-      {/* ADD / EDIT MODAL */}
+      {/* ADD AND EDIT TASK MODAL */}
 
       {modalOpen && (
 
@@ -884,13 +1241,30 @@ export default function Dashboard({ user }) {
             <div className="modal-header">
 
               <div>
+
+                <div className="modern-modal-icon">
+
+                  {editingId ? (
+                    <Pencil size={24} />
+                  ) : (
+                    <ClipboardCheck size={24} />
+                  )}
+
+                </div>
+
                 <h2 id="task-modal-title">
-                  {editingId ? "Edit task" : "Create new task"}
+
+                  {editingId
+                    ? "Edit your task"
+                    : "Plan something new"}
+
                 </h2>
 
                 <p>
-                  Organise your academic activities.
+                  Turn your study goals into small,
+                  achievable steps.
                 </p>
+
               </div>
 
               <button
@@ -905,11 +1279,15 @@ export default function Dashboard({ user }) {
             </div>
 
             {modalError && (
-              <div className="alert error-alert"
-                   role="alert">
+
+              <div
+                className="alert error-alert"
+                role="alert"
+              >
                 <AlertCircle size={18} />
                 {modalError}
               </div>
+
             )}
 
             <form
@@ -917,11 +1295,13 @@ export default function Dashboard({ user }) {
               onSubmit={handleSave}
             >
 
-              <label htmlFor="taskTitle">Task title *</label>
+              <label htmlFor="taskTitle">
+                Task title *
+              </label>
 
               <input
                 id="taskTitle"
-                placeholder="e.g. Complete web assignment"
+                placeholder="e.g. WEB - ASSIGNMENT WEEK 9"
                 value={form.title}
                 onChange={e =>
                   setForm({
@@ -940,7 +1320,7 @@ export default function Dashboard({ user }) {
 
               <textarea
                 id="taskDescription"
-                placeholder="Add more details about this task..."
+                placeholder="What do you need to work on?"
                 rows={4}
                 maxLength={1000}
                 value={form.description}
@@ -955,6 +1335,7 @@ export default function Dashboard({ user }) {
               <div className="modal-form-grid">
 
                 <div>
+
                   <label htmlFor="taskPriority">
                     Priority
                   </label>
@@ -973,9 +1354,11 @@ export default function Dashboard({ user }) {
                     <option value="medium">Medium</option>
                     <option value="high">High</option>
                   </select>
+
                 </div>
 
                 <div>
+
                   <label htmlFor="taskDueDate">
                     Due date
                   </label>
@@ -991,6 +1374,7 @@ export default function Dashboard({ user }) {
                       })
                     }
                   />
+
                 </div>
 
               </div>
@@ -1011,7 +1395,9 @@ export default function Dashboard({ user }) {
                   className="task-primary-btn"
                   disabled={saving}
                 >
+
                   {saving ? (
+
                     <>
                       <LoaderCircle
                         className="spinner"
@@ -1019,12 +1405,19 @@ export default function Dashboard({ user }) {
                       />
                       Saving...
                     </>
+
                   ) : (
+
                     <>
                       <Check size={17} />
-                      {editingId ? "Save changes" : "Create task"}
+
+                      {editingId
+                        ? "Save changes"
+                        : "Create task"}
                     </>
+
                   )}
+
                 </button>
 
               </div>
